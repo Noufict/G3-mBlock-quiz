@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>mBlock Robot Quest</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+      font-family: 'Fredoka', sans-serif;
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 20px rgba(99, 102, 241, 0.4); }
+      50% { box-shadow: 0 0 40px rgba(99, 102, 241, 0.8); }
+    }
+    
+    @keyframes celebrate {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.1) rotate(-5deg); }
+      75% { transform: scale(1.1) rotate(5deg); }
+    }
+    
+    @keyframes star-burst {
+      0% { transform: scale(0) rotate(0deg); opacity: 1; }
+      100% { transform: scale(1.5) rotate(180deg); opacity: 0; }
+    }
+    
+    .float-animation {
+      animation: float 3s ease-in-out infinite;
+    }
+    
+    .pulse-glow {
+      animation: pulse-glow 2s ease-in-out infinite;
+    }
+    
+    .celebrate {
+      animation: celebrate 0.5s ease-in-out;
+    }
+    
+    .robot-svg {
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.2));
+    }
+    
+    .option-btn {
+      transition: all 0.2s ease;
+    }
+    
+    .option-btn:hover {
+      transform: translateY(-2px);
+    }
+    
+    .correct-answer {
+      animation: celebrate 0.5s ease-in-out;
+    }
+    
+    .wrong-answer {
+      animation: shake 0.5s ease-in-out;
+    }
+    
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-10px); }
+      75% { transform: translateX(10px); }
+    }
+    
+    .level-badge {
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    }
+    
+    .progress-bar-fill {
+      transition: width 0.5s ease-out;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full">
+  <div id="app" class="h-full w-full overflow-auto" style="background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%);"><!-- Start Screen -->
+   <div id="start-screen" class="h-full flex flex-col items-center justify-center p-6">
+    <div class="text-center max-w-md">
+     <div class="float-animation mb-6">
+      <svg class="robot-svg w-32 h-32 mx-auto" viewbox="0 0 100 100"><rect x="25" y="35" width="50" height="45" rx="8" fill="#60a5fa" /> <rect x="30" y="15" width="40" height="25" rx="5" fill="#818cf8" /> <circle cx="40" cy="27" r="6" fill="#fbbf24" /> <circle cx="60" cy="27" r="6" fill="#fbbf24" /> <circle cx="40" cy="27" r="3" fill="#1e1b4b" /> <circle cx="60" cy="27" r="3" fill="#1e1b4b" /> <rect x="15" y="45" width="12" height="8" rx="2" fill="#a78bfa" /> <rect x="73" y="45" width="12" height="8" rx="2" fill="#a78bfa" /> <rect x="35" y="80" width="10" height="15" rx="3" fill="#818cf8" /> <rect x="55" y="80" width="10" height="15" rx="3" fill="#818cf8" /> <rect x="38" y="55" width="24" height="8" rx="2" fill="#fbbf24" />
+      </svg>
+     </div>
+     <h1 id="game-title" class="text-4xl font-bold text-white mb-3">mBlock Robot Quest</h1>
+     <p id="welcome-msg" class="text-indigo-200 text-lg mb-8">Learn about mBlock and robot programming!</p>
+     <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-6 mb-6"><label class="block text-indigo-200 text-sm mb-2 text-left">Enter Your Name</label> <input type="text" id="player-name-input" placeholder="Robot Master" class="w-full px-4 py-3 rounded-xl bg-white/20 text-white placeholder-indigo-300 border-2 border-indigo-400/50 focus:border-indigo-300 focus:outline-none text-lg">
+     </div><button id="start-btn" class="w-full py-4 px-8 bg-gradient-to-r from-yellow-400 to-orange-500 text-indigo-900 font-bold text-xl rounded-2xl pulse-glow hover:from-yellow-300 hover:to-orange-400 transition-all"> 🚀 Start Adventure! </button>
+     <div id="leaderboard-preview" class="mt-6 text-left">
+      <h3 class="text-indigo-200 text-sm font-semibold mb-2">🏆 Top Scores</h3>
+      <div id="top-scores" class="text-indigo-300 text-sm space-y-1"></div>
+     </div>
+    </div>
+   </div><!-- Game Screen -->
+   <div id="game-screen" class="h-full flex flex-col p-4 hidden"><!-- Header -->
+    <div class="flex items-center justify-between mb-4">
+     <div class="flex items-center gap-3">
+      <div class="level-badge px-4 py-2 rounded-full text-white font-bold">
+       Level <span id="current-level">1</span>
+      </div>
+      <div class="text-indigo-200 text-sm"><span id="player-display-name">Player</span>
+      </div>
+     </div>
+     <div class="flex items-center gap-4">
+      <div class="text-yellow-400 font-bold text-lg">
+       ⭐ <span id="score-display">0</span>
+      </div><button id="quit-btn" class="text-indigo-300 hover:text-white text-sm">✕ Quit</button>
+     </div>
+    </div><!-- Progress Bar -->
+    <div class="bg-indigo-900/50 rounded-full h-3 mb-4 overflow-hidden">
+     <div id="progress-bar" class="progress-bar-fill bg-gradient-to-r from-green-400 to-emerald-500 h-full rounded-full" style="width: 0%"></div>
+    </div><!-- Question Area -->
+    <div class="flex-1 flex flex-col items-center justify-center">
+     <div class="bg-white/10 backdrop-blur-sm rounded-3xl p-6 max-w-lg w-full"><!-- Robot Helper -->
+      <div class="flex items-start gap-4 mb-6">
+       <div class="flex-shrink-0">
+        <svg class="w-16 h-16 robot-svg" viewbox="0 0 100 100"><rect x="25" y="35" width="50" height="45" rx="8" fill="#60a5fa" /> <rect x="30" y="15" width="40" height="25" rx="5" fill="#818cf8" /> <circle cx="40" cy="27" r="6" fill="#fbbf24" /> <circle cx="60" cy="27" r="6" fill="#fbbf24" /> <circle cx="40" cy="27" r="3" fill="#1e1b4b" /> <circle cx="60" cy="27" r="3" fill="#1e1b4b" /> <rect x="38" y="55" width="24" height="8" rx="2" fill="#fbbf24" />
+        </svg>
+       </div>
+       <div class="bg-white/20 rounded-2xl rounded-tl-none p-4 flex-1">
+        <p id="question-text" class="text-white text-lg font-medium"></p>
+       </div>
+      </div><!-- Visual Hint Area -->
+      <div id="visual-hint" class="mb-6 flex justify-center"></div><!-- Answer Options -->
+      <div id="options-container" class="grid grid-cols-1 gap-3"></div><!-- Feedback -->
+      <div id="feedback" class="mt-4 text-center hidden">
+       <p id="feedback-text" class="text-lg font-bold"></p>
+       <p id="feedback-explanation" class="text-indigo-200 text-sm mt-2"></p>
+      </div>
+     </div><!-- Next Button --> <button id="next-btn" class="mt-6 py-3 px-8 bg-gradient-to-r from-green-400 to-emerald-500 text-white font-bold text-lg rounded-xl hidden hover:from-green-300 hover:to-emerald-400 transition-all"> Next Question → </button>
+    </div>
+   </div><!-- Level Complete Screen -->
+   <div id="level-complete-screen" class="h-full flex flex-col items-center justify-center p-6 hidden">
+    <div class="text-center max-w-md">
+     <div class="text-6xl mb-4">
+      🎉
+     </div>
+     <h2 class="text-3xl font-bold text-white mb-2">Level Complete!</h2>
+     <p id="level-complete-msg" class="text-indigo-200 text-lg mb-6"></p>
+     <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-6 mb-6">
+      <div class="text-yellow-400 text-4xl font-bold mb-2">
+       ⭐ <span id="level-score">0</span>
+      </div>
+      <p class="text-indigo-200">Points Earned</p>
+     </div><button id="next-level-btn" class="w-full py-4 px-8 bg-gradient-to-r from-green-400 to-emerald-500 text-white font-bold text-xl rounded-2xl hover:from-green-300 hover:to-emerald-400 transition-all mb-3"> Continue to Next Level → </button> <button id="back-to-menu-btn" class="text-indigo-300 hover:text-white text-sm">Back to Menu</button>
+    </div>
+   </div><!-- Game Complete Screen -->
+   <div id="game-complete-screen" class="h-full flex flex-col items-center justify-center p-6 hidden">
+    <div class="text-center max-w-md">
+     <div class="text-6xl mb-4">
+      🏆
+     </div>
+     <h2 class="text-3xl font-bold text-white mb-2">Congratulations!</h2>
+     <p class="text-indigo-200 text-lg mb-6">You've completed all levels!</p>
+     <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-6 mb-6">
+      <div class="text-yellow-400 text-5xl font-bold mb-2">
+       ⭐ <span id="final-score">0</span>
+      </div>
+      <p class="text-indigo-200 mb-4">Total Score</p>
+      <div class="text-white text-sm"><span id="final-player-name">Player</span> - Robot Master! 🤖
+      </div>
+     </div><button id="play-again-btn" class="w-full py-4 px-8 bg-gradient-to-r from-yellow-400 to-orange-500 text-indigo-900 font-bold text-xl rounded-2xl hover:from-yellow-300 hover:to-orange-400 transition-all"> 🔄 Play Again </button>
+    </div>
+   </div>
+  </div>
+  <script>
+    // Default Configuration
+    const defaultConfig = {
+      game_title: 'mBlock Robot Quest',
+      welcome_message: 'Learn about mBlock and robot programming!'
+    };
+
+    // Game State
+    let currentConfig = { ...defaultConfig };
+    let playerName = '';
+    let currentLevel = 1;
+    let currentQuestion = 0;
+    let score = 0;
+    let levelScore = 0;
+    let allScores = [];
+    let answeredQuestions = [];
+
+    // Questions Database organized by levels
+    const levels = {
+      1: {
+        name: 'mBlock Basics',
+        description: 'Learn what mBlock is!',
+        questions: [
+          {
+            question: 'What is mBlock?',
+            options: ['A video game', 'A programming software for robots', 'A type of robot', 'A drawing app'],
+            correct: 1,
+            explanation: 'mBlock is a programming software that helps you code robots and create projects!'
+          },
+          {
+            question: 'What cute panda character helps you in mBlock?',
+            options: ['Cody', 'Panda', 'mBot', 'Blocky'],
+            correct: 0,
+            explanation: 'Cody the panda is your friendly coding companion in mBlock!'
+          },
+          {
+            question: 'What do the colorful blocks in mBlock represent?',
+            options: ['Pictures', 'Code commands', 'Robots', 'Games'],
+            correct: 1,
+            explanation: 'Each colorful block is a code command that tells the robot what to do!'
+          },
+          {
+            question: 'How do you connect blocks in mBlock?',
+            options: ['Glue them', 'Drag and snap together', 'Draw lines', 'Type numbers'],
+            correct: 1,
+            explanation: 'You drag blocks and snap them together like puzzle pieces!'
+          },
+          {
+            question: 'What button starts your program in mBlock?',
+            options: ['Red button', 'Green flag', 'Blue star', 'Yellow circle'],
+            correct: 1,
+            explanation: 'Click the green flag to start running your program!'
+          }
+        ]
+      },
+      2: {
+        name: 'Movement Commands',
+        description: 'Learn how robots move!',
+        questions: [
+          {
+            question: 'Which block makes the robot go forward?',
+            options: ['Move forward', 'Turn left', 'Stop', 'Jump'],
+            correct: 0,
+            explanation: 'The "Move forward" block makes your robot drive straight ahead!',
+            visual: 'forward'
+          },
+          {
+            question: 'What happens when you use the "Turn right" block?',
+            options: ['Robot stops', 'Robot goes backward', 'Robot turns to the right', 'Robot jumps'],
+            correct: 2,
+            explanation: 'The robot rotates and faces to the right side!',
+            visual: 'turn-right'
+          },
+          {
+            question: 'How do you make a robot go backward?',
+            options: ['Move forward block', 'Move backward block', 'Turn block', 'Stop block'],
+            correct: 1,
+            explanation: 'Use the "Move backward" block to make the robot reverse!',
+            visual: 'backward'
+          },
+          {
+            question: 'What does the "Turn left" block do?',
+            options: ['Makes robot face left', 'Makes robot stop', 'Makes robot go fast', 'Makes robot beep'],
+            correct: 0,
+            explanation: 'The robot rotates and faces to the left side!',
+            visual: 'turn-left'
+          },
+          {
+            question: 'Which command stops all robot movement?',
+            options: ['Go', 'Run', 'Stop', 'Fast'],
+            correct: 2,
+            explanation: 'The "Stop" command makes the robot halt all movement!'
+          }
+        ]
+      },
+      3: {
+        name: 'Speed & Distance',
+        description: 'Control how fast and far robots go!',
+        questions: [
+          {
+            question: 'What number controls how fast the robot moves?',
+            options: ['Color', 'Speed', 'Size', 'Sound'],
+            correct: 1,
+            explanation: 'The speed number controls how fast or slow the robot moves!'
+          },
+          {
+            question: 'If speed is set to 100, the robot goes...',
+            options: ['Very slow', 'Normal speed', 'Very fast', 'Backward'],
+            correct: 2,
+            explanation: 'Speed 100 is the fastest setting for the robot!'
+          },
+          {
+            question: 'What happens if you set speed to 0?',
+            options: ['Super fast', 'Robot stops', 'Robot flies', 'Robot dances'],
+            correct: 1,
+            explanation: 'Speed 0 means no movement - the robot stays still!'
+          },
+          {
+            question: 'How do you make a robot move for 2 seconds?',
+            options: ['Set time to 2', 'Press button twice', 'Use 2 blocks', 'Say "two"'],
+            correct: 0,
+            explanation: 'You set the time value to 2 seconds in the movement block!'
+          },
+          {
+            question: 'What does "distance" mean for a robot?',
+            options: ['How loud it is', 'How far it travels', 'How tall it is', 'How heavy it is'],
+            correct: 1,
+            explanation: 'Distance is how far the robot moves from one point to another!'
+          }
+        ]
+      },
+      4: {
+        name: 'Loops & Patterns',
+        description: 'Make robots repeat actions!',
+        questions: [
+          {
+            question: 'What is a "loop" in programming?',
+            options: ['A circle shape', 'Repeating the same actions', 'A type of robot', 'A mistake'],
+            correct: 1,
+            explanation: 'A loop makes the robot repeat actions over and over!'
+          },
+          {
+            question: 'What block makes the robot repeat forever?',
+            options: ['Forever loop', 'One time', 'Never', 'Stop'],
+            correct: 0,
+            explanation: 'The "Forever" loop makes actions repeat without stopping!'
+          },
+          {
+            question: 'If you put "Move forward" in a "Repeat 3" loop, what happens?',
+            options: ['Moves once', 'Moves 3 times', 'Stops', 'Goes backward'],
+            correct: 1,
+            explanation: 'The robot moves forward 3 times because of the repeat loop!'
+          },
+          {
+            question: 'How do you make a robot drive in a square?',
+            options: ['One move block', 'Repeat: move + turn 4 times', 'Just turn', 'Stop block'],
+            correct: 1,
+            explanation: 'Move forward and turn right, repeat 4 times = square path!'
+          },
+          {
+            question: 'What color is the "Loop" block category usually?',
+            options: ['Red', 'Blue', 'Orange/Yellow', 'Green'],
+            correct: 2,
+            explanation: 'Loop blocks are usually orange or yellow colored in mBlock!'
+          }
+        ]
+      },
+      5: {
+        name: 'Robot Challenge',
+        description: 'Put it all together!',
+        questions: [
+          {
+            question: 'To make a robot follow a line, it uses a...',
+            options: ['Camera', 'Line sensor', 'Speaker', 'Wheel'],
+            correct: 1,
+            explanation: 'Line sensors detect dark lines on the ground to follow!'
+          },
+          {
+            question: 'What sensor helps a robot avoid hitting walls?',
+            options: ['Light sensor', 'Sound sensor', 'Ultrasonic/Distance sensor', 'Touch sensor'],
+            correct: 2,
+            explanation: 'Ultrasonic sensors measure distance to detect obstacles!'
+          },
+          {
+            question: 'To make an mBot turn around completely, you turn...',
+            options: ['45 degrees', '90 degrees', '180 degrees', '360 degrees'],
+            correct: 2,
+            explanation: '180 degrees is half a circle - a complete turn around!'
+          },
+          {
+            question: 'What happens if you connect the same block twice?',
+            options: ['Error', 'Action happens twice', 'Nothing', 'Robot breaks'],
+            correct: 1,
+            explanation: 'The robot does that action two times in a row!'
+          },
+          {
+            question: 'You are now a robot programming expert! What did you learn?',
+            options: ['How to draw', 'How to program robots with mBlock', 'How to play games', 'How to read'],
+            correct: 1,
+            explanation: 'Amazing! You learned to program robots using mBlock! 🎉🤖'
+          }
+        ]
+      }
+    };
+
+    // Initialize Element SDK
+    window.elementSdk.init({
+      defaultConfig,
+      onConfigChange: async (config) => {
+        currentConfig = { ...defaultConfig, ...config };
+        document.getElementById('game-title').textContent = currentConfig.game_title || defaultConfig.game_title;
+        document.getElementById('welcome-msg').textContent = currentConfig.welcome_message || defaultConfig.welcome_message;
+      },
+      mapToCapabilities: (config) => ({
+        recolorables: [],
+        borderables: [],
+        fontEditable: undefined,
+        fontSizeable: undefined
+      }),
+      mapToEditPanelValues: (config) => new Map([
+        ['game_title', config.game_title || defaultConfig.game_title],
+        ['welcome_message', config.welcome_message || defaultConfig.welcome_message]
+      ])
+    });
+
+    // Initialize Data SDK
+    const dataHandler = {
+      onDataChanged(data) {
+        allScores = data.sort((a, b) => (b.best_score || 0) - (a.best_score || 0));
+        updateLeaderboard();
+      }
+    };
+
+    async function initDataSdk() {
+      const result = await window.dataSdk.init(dataHandler);
+      if (!result.isOk) {
+        console.error('Failed to initialize data SDK');
+      }
+    }
+
+    initDataSdk();
+
+    function updateLeaderboard() {
+      const topScoresEl = document.getElementById('top-scores');
+      if (allScores.length === 0) {
+        topScoresEl.innerHTML = '<p class="text-indigo-400 text-xs">No scores yet. Be the first!</p>';
+        return;
+      }
+      
+      const top3 = allScores.slice(0, 3);
+      topScoresEl.innerHTML = top3.map((s, i) => {
+        const medal = ['🥇', '🥈', '🥉'][i];
+        return `<p>${medal} ${s.player_name}: ${s.best_score} pts</p>`;
+      }).join('');
+    }
+
+    // Screen Management
+    function showScreen(screenId) {
+      ['start-screen', 'game-screen', 'level-complete-screen', 'game-complete-screen'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(screenId).classList.remove('hidden');
+    }
+
+    // Visual Hint Generator
+    function generateVisualHint(type) {
+      const hintContainer = document.getElementById('visual-hint');
+      
+      if (!type) {
+        hintContainer.innerHTML = '';
+        return;
+      }
+      
+      const visuals = {
+        'forward': `
+          <svg class="w-24 h-24" viewBox="0 0 100 100">
+            <rect x="30" y="40" width="40" height="30" rx="5" fill="#60a5fa"/>
+            <circle cx="35" cy="75" r="8" fill="#1e1b4b"/>
+            <circle cx="65" cy="75" r="8" fill="#1e1b4b"/>
+            <path d="M50 10 L60 30 L40 30 Z" fill="#22c55e"/>
+            <line x1="50" y1="30" x2="50" y2="45" stroke="#22c55e" stroke-width="3"/>
+          </svg>
+        `,
+        'backward': `
+          <svg class="w-24 h-24" viewBox="0 0 100 100">
+            <rect x="30" y="30" width="40" height="30" rx="5" fill="#60a5fa"/>
+            <circle cx="35" cy="65" r="8" fill="#1e1b4b"/>
+            <circle cx="65" cy="65" r="8" fill="#1e1b4b"/>
+            <path d="M50 90 L60 70 L40 70 Z" fill="#f59e0b"/>
+            <line x1="50" y1="70" x2="50" y2="55" stroke="#f59e0b" stroke-width="3"/>
+          </svg>
+        `,
+        'turn-right': `
+          <svg class="w-24 h-24" viewBox="0 0 100 100">
+            <rect x="30" y="35" width="40" height="30" rx="5" fill="#60a5fa"/>
+            <circle cx="35" cy="70" r="8" fill="#1e1b4b"/>
+            <circle cx="65" cy="70" r="8" fill="#1e1b4b"/>
+            <path d="M75 50 C85 50 85 30 65 30" stroke="#a855f7" stroke-width="3" fill="none"/>
+            <path d="M65 25 L65 35 L55 30 Z" fill="#a855f7"/>
+          </svg>
+        `,
+        'turn-left': `
+          <svg class="w-24 h-24" viewBox="0 0 100 100">
+            <rect x="30" y="35" width="40" height="30" rx="5" fill="#60a5fa"/>
+            <circle cx="35" cy="70" r="8" fill="#1e1b4b"/>
+            <circle cx="65" cy="70" r="8" fill="#1e1b4b"/>
+            <path d="M25 50 C15 50 15 30 35 30" stroke="#a855f7" stroke-width="3" fill="none"/>
+            <path d="M35 25 L35 35 L45 30 Z" fill="#a855f7"/>
+          </svg>
+        `
+      };
+      
+      hintContainer.innerHTML = visuals[type] || '';
+    }
+
+    // Start Game
+    document.getElementById('start-btn').addEventListener('click', async () => {
+      playerName = document.getElementById('player-name-input').value.trim() || 'Robot Master';
+      currentLevel = 1;
+      currentQuestion = 0;
+      score = 0;
+      levelScore = 0;
+      answeredQuestions = [];
+      
+      document.getElementById('player-display-name').textContent = playerName;
+      showScreen('game-screen');
+      loadQuestion();
+    });
+
+    // Load Question
+    function loadQuestion() {
+      const level = levels[currentLevel];
+      const q = level.questions[currentQuestion];
+      
+      document.getElementById('current-level').textContent = currentLevel;
+      document.getElementById('score-display').textContent = score;
+      document.getElementById('question-text').textContent = q.question;
+      
+      // Progress bar
+      const totalQuestionsInLevel = level.questions.length;
+      const progress = (currentQuestion / totalQuestionsInLevel) * 100;
+      document.getElementById('progress-bar').style.width = `${progress}%`;
+      
+      // Visual hint
+      generateVisualHint(q.visual);
+      
+      // Options
+      const optionsContainer = document.getElementById('options-container');
+      optionsContainer.innerHTML = q.options.map((opt, i) => `
+        <button class="option-btn py-3 px-4 bg-white/20 hover:bg-white/30 text-white rounded-xl text-left font-medium transition-all" data-index="${i}">
+          ${['🔵', '🟢', '🟡', '🟣'][i]} ${opt}
+        </button>
+      `).join('');
+      
+      // Add click handlers
+      optionsContainer.querySelectorAll('.option-btn').forEach(btn => {
+        btn.addEventListener('click', () => handleAnswer(parseInt(btn.dataset.index)));
+      });
+      
+      // Hide feedback and next button
+      document.getElementById('feedback').classList.add('hidden');
+      document.getElementById('next-btn').classList.add('hidden');
+    }
+
+    // Handle Answer
+    function handleAnswer(selectedIndex) {
+      const level = levels[currentLevel];
+      const q = level.questions[currentQuestion];
+      const isCorrect = selectedIndex === q.correct;
+      
+      // Disable all buttons
+      const buttons = document.querySelectorAll('.option-btn');
+      buttons.forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === q.correct) {
+          btn.classList.add('bg-green-500/50', 'correct-answer');
+        } else if (i === selectedIndex && !isCorrect) {
+          btn.classList.add('bg-red-500/50', 'wrong-answer');
+        }
+      });
+      
+      // Update score
+      if (isCorrect) {
+        score += 10;
+        levelScore += 10;
+        document.getElementById('score-display').textContent = score;
+      }
+      
+      // Show feedback
+      const feedback = document.getElementById('feedback');
+      const feedbackText = document.getElementById('feedback-text');
+      const feedbackExplanation = document.getElementById('feedback-explanation');
+      
+      feedbackText.textContent = isCorrect ? '✅ Correct! Great job!' : '❌ Not quite right!';
+      feedbackText.className = `text-lg font-bold ${isCorrect ? 'text-green-400' : 'text-red-400'}`;
+      feedbackExplanation.textContent = q.explanation;
+      feedback.classList.remove('hidden');
+      
+      // Show next button
+      document.getElementById('next-btn').classList.remove('hidden');
+    }
+
+    // Next Question
+    document.getElementById('next-btn').addEventListener('click', () => {
+      const level = levels[currentLevel];
+      currentQuestion++;
+      
+      if (currentQuestion >= level.questions.length) {
+        // Level complete
+        if (currentLevel >= Object.keys(levels).length) {
+          // Game complete
+          showGameComplete();
+        } else {
+          showLevelComplete();
+        }
+      } else {
+        loadQuestion();
+      }
+    });
+
+    // Show Level Complete
+    function showLevelComplete() {
+      document.getElementById('level-score').textContent = levelScore;
+      document.getElementById('level-complete-msg').textContent = `You completed "${levels[currentLevel].name}"!`;
+      showScreen('level-complete-screen');
+    }
+
+    // Next Level
+    document.getElementById('next-level-btn').addEventListener('click', () => {
+      currentLevel++;
+      currentQuestion = 0;
+      levelScore = 0;
+      showScreen('game-screen');
+      loadQuestion();
+    });
+
+    // Show Game Complete
+    async function showGameComplete() {
+      document.getElementById('final-score').textContent = score;
+      document.getElementById('final-player-name').textContent = playerName;
+      showScreen('game-complete-screen');
+      
+      // Save score
+      if (allScores.length >= 999) {
+        return;
+      }
+      
+      // Check if player exists
+      const existingPlayer = allScores.find(s => s.player_name === playerName);
+      
+      if (existingPlayer) {
+        if (score > (existingPlayer.best_score || 0)) {
+          existingPlayer.best_score = score;
+          existingPlayer.total_score = (existingPlayer.total_score || 0) + score;
+          existingPlayer.completed_at = new Date().toISOString();
+          const result = await window.dataSdk.update(existingPlayer);
+          if (!result.isOk) {
+            console.error('Failed to update score');
+          }
+        }
+      } else {
+        const result = await window.dataSdk.create({
+          player_name: playerName,
+          current_level: currentLevel,
+          total_score: score,
+          best_score: score,
+          completed_at: new Date().toISOString()
+        });
+        if (!result.isOk) {
+          console.error('Failed to save score');
+        }
+      }
+    }
+
+    // Play Again
+    document.getElementById('play-again-btn').addEventListener('click', () => {
+      showScreen('start-screen');
+    });
+
+    // Back to Menu
+    document.getElementById('back-to-menu-btn').addEventListener('click', () => {
+      showScreen('start-screen');
+    });
+
+    // Quit
+    document.getElementById('quit-btn').addEventListener('click', () => {
+      showScreen('start-screen');
+    });
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9ca57e55300ef614',t:'MTc3MDQ5NDYzNi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
